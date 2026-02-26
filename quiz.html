@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Квиз: Найди простые решения</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Inter:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #e8d5a3;
+    --accent2: #a3c4e8;
+    --danger: #e8a3a3;
+    --text: #f0ece0;
+    --muted: #6b6880;
+    --correct: #a3e8b4;
+    --wrong: #e8a3a3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image: radial-gradient(ellipse at 20% 20%, #1a1a2e 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 80%, #0d1a0d 0%, transparent 60%);
+  }
+
+  .container {
+    max-width: 780px;
+    width: 100%;
+  }
+
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .level-badge {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .story-text {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 28px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.9;
+    color: #ccc8b8;
+    margin-bottom: 28px;
+    white-space: pre-line;
+  }
+
+  .task-label {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .answers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  @media (max-width: 540px) {
+    .answers-grid { grid-template-columns: 1fr; }
+  }
+
+  .answer-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 18px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    text-align: left;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .answer-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #1a1a24;
+  }
+
+  .answer-btn.selected {
+    border-color: var(--accent);
+    background: #1e1c14;
+    color: var(--accent);
+  }
+
+  .answer-btn.selected::before {
+    content: '✓';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .answer-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+  .counter {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .counter span { color: var(--accent); font-weight: 500; }
+
+  .submit-btn {
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    padding: 14px 36px;
+    border-radius: 4px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    display: block;
+  }
+
+  .submit-btn:hover { background: #f0e0b0; transform: translateY(-1px); }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Result screen */
+  .result-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .result-title.izhivdenet { color: var(--danger); }
+  .result-title.put { color: var(--accent); }
+  .result-title.lider { color: var(--correct); }
+
+  .score-display {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 64px;
+    font-weight: 900;
+    color: var(--border);
+    line-height: 1;
+    margin: 20px 0;
+  }
+
+  .score-display span { color: var(--accent); }
+
+  .result-desc {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #ccc8b8;
+    max-width: 600px;
+    margin-bottom: 32px;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+
+  .restart-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 12px 28px;
+    border-radius: 4px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 28px 0;
+  }
+
+  .path-info {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ЭКРАН: ВН -->
+  <div class="screen active" id="screen-VN">
+    <div class="level-badge">Уровень 1 · Начальный текст</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+    <div class="story-text">Ты просыпаешься от вибрации фитнес-браслета. Чтобы наконец побороть утреннюю разбитость, ты приобрёл премиум-подписку на приложение с «умным будильником», который по сложным алгоритмам сам вычисляет фазы сна — теперь технологии полностью контролируют твой отдых, избавляя тебя от необходимости следить за режимом. На кухне ты замечаешь, что фильтр для воды почти перестал пропускать струю. Ты слегка откручиваешь крышку бака, чтобы давление внутри возросло: теперь вода течёт бодро, и ты успеваешь наполнить чайник за считанные секунды.
+
+Проходя через холл общежития, ты видишь, что входная дверь снова раздражающе хлопает из-за сломанного доводчика. Ты решаешь проявить гражданскую инициативу и вешаешь на дверь яркую, заранее распечатанную табличку: «Тот, кто придерживает дверь — настоящий человек!». Ты чувствуешь удовлетворение от того, что прямо сейчас активно формируешь новую культуру поведения в коллективе.
+
+Уже в автобусе ты открываешь сервис, который с помощью нейросети сжимает обязательный к прочтению учебник по философии в пять коротких абзацев. Это позволяет тебе быстро заучить готовые тезисы, чтобы уверенно ответить на семинаре. В конце концов, сегодня выигрывает тот, кто проявляет прагматизм и делегирует рутину технологиям, ведь традиционные методы глубокого чтения просто не соответствуют темпу современной жизни.</div>
+
+    <div class="task-label">Задание</div>
+    <p style="font-size:13px;color:#aaa;margin-bottom:20px;">Вам дан текст в котором заложены четыре простых решения. Найдите следствия, к которым они были применены.</p>
+    <div class="counter">Выбрано: <span id="VN-count">0</span> / 4</div>
+    <div class="answers-grid" id="VN-answers"></div>
+    <button class="submit-btn" id="VN-submit" disabled onclick="submitVN()">Подтвердить ответ</button>
+  </div>
+
+  <!-- ЭКРАН: В1 -->
+  <div class="screen" id="screen-V1">
+    <div class="level-badge">Уровень 2 · Ветка B1</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+    <div class="path-info">Вы набрали 0–1 балл в первом тексте</div>
+    <div class="story-text">К обеду действие «умных алгоритмов» окончательно проходит, и тебя накрывает волна усталости. Ты заходишь в магазин и покупаешь две банки самого мощного энергетика: ты убежден, что только ударная доза кофеина позволит тебе эффективно функционировать в условиях такого плотного графика. Вернувшись в общежитие за забытой тетрадью, ты обнаруживаешь, что из-под мойки натекла лужа — из-за повышенного давления в фильтре выдавило старую прокладку. Ты просто бросаешь на пол плотную тряпку, чтобы она впитывала воду, решив, что так проблема будет локализована до выходных, когда у тебя появится больше свободного времени.
+
+На входе ты видишь, что твою табличку кто-то сорвал, а дверь продолжает хлопать ещё сильнее. Ты немедленно пишешь гневный пост в чат общежития, обвиняя соседей в отсутствии воспитания, и требуешь, чтобы комендант немедленно ввел систему штрафов для тех, кто не придерживает дверь. Ты уверен, что только страх наказания может заставить этих людей вести себя цивилизованно.
+
+На семинаре преподаватель задаёт уточняющий вопрос по теме, которого не было в сжатом нейросетью тексте. Ты не находишь ответа и получаешь низкий балл, после чего в коридоре долго объясняешь однокурсникам, что преподаватель просто «старой закалки» и специально валит студентов сложными вопросами, потому что не может смириться с тем, что технологии теперь знают больше него.</div>
+
+    <div class="task-label">Задание</div>
+    <p style="font-size:13px;color:#aaa;margin-bottom:20px;">Здесь также представлены 4 простых решения, найдите их.</p>
+    <div class="counter">Выбрано: <span id="V1-count">0</span> / 4</div>
+    <div class="answers-grid" id="V1-answers"></div>
+    <button class="submit-btn" id="V1-submit" disabled onclick="submitLevel('V1')">Подтвердить ответ</button>
+  </div>
+
+  <!-- ЭКРАН: В2 -->
+  <div class="screen" id="screen-V2">
+    <div class="level-badge">Уровень 2 · Ветка B2</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+    <div class="path-info">Вы набрали 2–3 балла в первом тексте</div>
+    <div class="story-text">Ты возвращаешься домой в приподнятом настроении: сегодня ты вовремя проснулся сам и даже успел заменить прокладку в фильтре, не дожидаясь протечки. Однако проект по маркетингу «горит», и ты решаешь нанять фрилансера для сбора и обработки первичных данных, чтобы оставить себе только финальное оформление презентации — ты уверен, что такое делегирование и есть истинная предприимчивость. Чтобы поддержать высокую концентрацию до глубокой ночи, ты покупаешь курс дорогостоящих ноотропов, реклама которых обещает «активацию мозга без вреда для здоровья», ведь инвестиции в свои ресурсы — это прагматичный подход Нового Казахстана.
+
+В чате общежития ты выступаешь с инициативой создать «фонд на ремонт доводчика», чтобы каждый скинулся по небольшому взносу, и тогда кто-то из администрации сможет вызвать мастера. Ты считаешь это зрелым финансовым решением, которое снимает проблему со всех участников сразу. Вечером, когда твоя девушка жалуется на недостаток общения из-за твоей вечной занятости, ты заказываешь ей роскошный букет через службу доставки с запиской «Люблю»: ты убежден, что такой красивый жест полностью компенсирует твое отсутствие и решит конфликт без долгих и утомительных разговоров.</div>
+
+    <div class="task-label">Задание</div>
+    <p style="font-size:13px;color:#aaa;margin-bottom:20px;">Здесь также представлены 4 простых решения. Найдите причины их возникновения.</p>
+    <div class="counter">Выбрано: <span id="V2-count">0</span> / 4</div>
+    <div class="answers-grid" id="V2-answers"></div>
+    <button class="submit-btn" id="V2-submit" disabled onclick="submitLevel('V2')">Подтвердить ответ</button>
+  </div>
+
+  <!-- ЭКРАН: В3 -->
+  <div class="screen" id="screen-V3">
+    <div class="level-badge">Уровень 2 · Ветка B3</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+    <div class="path-info">Вы набрали все 4 балла в первом тексте</div>
+    <div class="story-text">Твоя дисциплинированность дала плоды: преподаватель выделил твой анализ как лучший, и тебя назначили лидером группы для организации городского молодежного форума. Чтобы процесс шел идеально, ты первым же делом внедряешь жесткий регламент со штрафами за каждое опоздание на собрания — ты убежден, что только строгая дисциплина и контроль внешних проявлений безответственности приведут команду к успеху. Когда один из участников предлагает обсудить причины низкой мотивации волонтеров, ты пресекаешь это, заявляя, что «сейчас время действовать, а не заниматься психологией», ведь у вас есть четкие KPI.
+
+Для привлечения внимания к форуму ты предлагаешь провести масштабную разовую акцию — массовый танцевальный флэш-моб: ты уверен, что такой хайп мгновенно решит вопрос вовлеченности молодежи в сложные социальные темы города. В это же время к тебе обращается старый знакомый с просьбой «продвинуть» его идею вне конкурса, напоминая о будущих связях, которые тебе еще пригодятся. Ты соглашаешься, считая это важным элементом нетворкинга и создания правильного окружения, ведь в современной реальности связи — это такой же ресурс, как и знания.</div>
+
+    <div class="task-label">Задание</div>
+    <p style="font-size:13px;color:#aaa;margin-bottom:20px;">В тексте также 4 простых решения. Укажите варианты правильного решения вместо них.</p>
+    <div class="counter">Выбрано: <span id="V3-count">0</span> / 4</div>
+    <div class="answers-grid" id="V3-answers"></div>
+    <button class="submit-btn" id="V3-submit" disabled onclick="submitLevel('V3')">Подтвердить ответ</button>
+  </div>
+
+  <!-- ЭКРАН: РЕЗУЛЬТАТ -->
+  <div class="screen" id="screen-result">
+    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="level-badge">Итог</div>
+    <div class="score-display"><span id="final-score">0</span>/8</div>
+    <div class="result-title" id="result-title"></div>
+    <div class="divider"></div>
+    <div class="result-desc" id="result-desc"></div>
+    <button class="restart-btn" onclick="restart()">↺ Пройти заново</button>
+  </div>
+
+</div>
+
+<script>
+  const DATA = {
+    VN: {
+      correct: ['Способ пробуждения', 'Медленная струя крана', 'Раздражающе хлопает дверь', 'Делегирует работу технологиям'],
+      wrong: ['Оправдание проблемы в учебе', 'Ремонт замка двери', 'Разбитый график сна', 'Забитый картридж фильтра']
+    },
+    V1: {
+      correct: ['Обвинение преподавателя', 'Тряпка на лужу', 'Штраф для соседей', 'Энергетики вместо отдыха'],
+      wrong: ['Отсутствие воспитания у соседей', 'Предвзятость у преподавателя', 'Отсутствие отдыха', 'Повышенное давление в фильтре']
+    },
+    V2: {
+      correct: ['Нехватка времени и близости', 'Потребность в отдыхе', 'Избегание черновой работы', 'Взять ответственность за ремонт'],
+      wrong: ['Нужда в базе проекта', 'Нехватка концентрации в работе', 'Обида девушки', 'Ремонт доводчика']
+    },
+    V3: {
+      correct: ['Решение причины низкой мотивации', 'Понять причину опозданий', 'Изменить отношение молодежи к проблемам', 'Не прибегать к кумовству'],
+      wrong: ['Наладить "связи"', 'Запуск весёлого тренда', 'Нужен отдых вместо действий', 'Доска позора опоздавших']
+    }
+  };
+
+  let state = { vnScore: 0, level2Score: 0, path: '' };
+
+  function shuffle(arr) {
+    return [...arr].sort(() => Math.random() - 0.5);
+  }
+
+  function renderAnswers(levelId) {
+    const d = DATA[levelId];
+    const all = shuffle([...d.correct, ...d.wrong]);
+    const grid = document.getElementById(levelId + '-answers');
+    grid.innerHTML = '';
+    all.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = opt;
+      btn.dataset.value = opt;
+      btn.onclick = () => toggleAnswer(levelId, btn);
+      grid.appendChild(btn);
+    });
+  }
+
+  function toggleAnswer(levelId, btn) {
+    const selected = document.querySelectorAll(`#${levelId}-answers .answer-btn.selected`);
+    if (btn.classList.contains('selected')) {
+      btn.classList.remove('selected');
+    } else {
+      if (selected.length >= 4) return;
+      btn.classList.add('selected');
+    }
+    const count = document.querySelectorAll(`#${levelId}-answers .answer-btn.selected`).length;
+    document.getElementById(levelId + '-count').textContent = count;
+    document.getElementById(levelId + '-submit').disabled = count !== 4;
+  }
+
+  function getScore(levelId) {
+    const selected = [...document.querySelectorAll(`#${levelId}-answers .answer-btn.selected`)].map(b => b.dataset.value);
+    const correct = DATA[levelId].correct;
+    return selected.filter(s => correct.includes(s)).length;
+  }
+
+  function submitVN() {
+    const score = getScore('VN');
+    state.vnScore = score;
+    showScreen('screen-VN', false);
+
+    if (score <= 1) {
+      state.path = 'V1';
+      renderAnswers('V1');
+      showScreen('screen-V1', true);
+    } else if (score <= 3) {
+      state.path = 'V2';
+      renderAnswers('V2');
+      showScreen('screen-V2', true);
+    } else {
+      state.path = 'V3';
+      renderAnswers('V3');
+      showScreen('screen-V3', true);
+    }
+  }
+
+  function submitLevel(levelId) {
+    const score = getScore(levelId);
+    state.level2Score = score;
+    showResult();
+  }
+
+  function showResult() {
+    const total = state.vnScore + state.level2Score;
+    const titleEl = document.getElementById('result-title');
+    const descEl = document.getElementById('result-desc');
+    document.getElementById('final-score').textContent = total;
+
+    if (total <= 4) {
+      titleEl.textContent = 'Иждивенец';
+      titleEl.className = 'result-title izhivdenet';
+      descEl.textContent = 'Ты склонен перекладывать ответственность на внешние факторы и технологии. Простые решения — это твой привычный способ справляться с трудностями. Но за каждым таким решением скрывается реальная причина, которую стоит научиться видеть.';
+    } else if (total <= 6) {
+      titleEl.textContent = 'На пути к лидерству';
+      titleEl.className = 'result-title put';
+      descEl.textContent = 'Ты уже начинаешь замечать настоящие причины происходящего, но иногда всё ещё выбираешь удобный путь наименьшего сопротивления. Продолжай развивать навык глубокого анализа — ты на правильном пути.';
+    } else {
+      titleEl.textContent = 'Настоящий лидер';
+      titleEl.className = 'result-title lider';
+      descEl.textContent = 'Ты умеешь видеть за поверхностными проявлениями реальные причины и системные решения. Такое мышление — основа настоящего лидерства. Ты не просто решаешь проблемы, ты их понимаешь.';
+    }
+
+    showScreen('screen-' + state.path, false);
+    showScreen('screen-result', true);
+  }
+
+  function showScreen(id, show) {
+    const el = document.getElementById(id);
+    if (show) {
+      el.classList.add('active');
+    } else {
+      el.classList.remove('active');
+    }
+  }
+
+  function restart() {
+    state = { vnScore: 0, level2Score: 0, path: '' };
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('VN-count').textContent = '0';
+    document.getElementById('VN-submit').disabled = true;
+    renderAnswers('VN');
+    showScreen('screen-VN', true);
+  }
+
+  // Init
+  renderAnswers('VN');
+</script>
+</body>
+</html>
